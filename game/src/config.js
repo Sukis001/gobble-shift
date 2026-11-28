@@ -95,5 +95,5 @@ export const PALETTE = {
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /** Clickable button rectangles (logical coordinates), shared by render and input handling. */
-export const BTN_START = { x: VIEW_W / 2 - 110, y: 470, w: 220, h: 54 };
+export const BTN_START = { x: VIEW_W / 2 - 110, y: 548, w: 220, h: 54 };
 export const BTN_RESTART = { x: VIEW_W / 2 - 110, y: 520, w: 220, h: 54 };

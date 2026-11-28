@@ -22,7 +22,7 @@ export function createRenderer(canvas) {
     return { x: tx * TILE, y: HUD_H + ty * TILE };
   }
 
-  function drawTile(c, tx, ty, tick) {
+  function drawTile(c, tx, ty, tick, row) {
     const { x, y } = tilePx(tx, ty);
     // Base floor with a checker so the ground reads at a glance.
     ctx.fillStyle = (tx + ty) % 2 === 0 ? P.floorA : P.floorB;
@@ -83,10 +83,15 @@ export function createRenderer(canvas) {
       ctx.fillRect(x, y, TILE, TILE);
       ctx.fillStyle = P.exitDark;
       ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
-      ctx.fillStyle = P.text;
-      ctx.font = `bold 15px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('EXIT', x + TILE / 2, y + 21);
+      // One EXIT label per gate, centred across its run of exit tiles.
+      if (row[tx - 1] !== 'E') {
+        let run = 1;
+        while (row[tx + run] === 'E') run += 1;
+        ctx.fillStyle = P.text;
+        ctx.font = `bold 15px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('EXIT', x + (run * TILE) / 2, y + 21);
+      }
     }
   }
 
@@ -206,7 +211,7 @@ export function createRenderer(canvas) {
     ctx.fillStyle = P.backdrop;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     for (let ty = 0; ty < ROWS; ty += 1) {
-      for (let tx = 0; tx < COLS; tx += 1) drawTile(state.map[ty][tx], tx, ty, state.tick);
+      for (let tx = 0; tx < COLS; tx += 1) drawTile(state.map[ty][tx], tx, ty, state.tick, state.map[ty]);
     }
     // Keys.
     for (const k of state.keys) {
