@@ -66,6 +66,8 @@ export function createGuard(def) {
     lookTimer: 0,
     loseTimer: 0,
     baseAngle: 0,
+    path: [],
+    pathKey: '',
   };
 }
 
@@ -91,6 +93,78 @@ export function alertGuard(guard, x, y) {
   guard.targetX = x;
   guard.targetY = y;
   guard.lookTimer = 0;
+  guard.path = [];
+  guard.pathKey = '';
+}
+
+// Fixed neighbour order (N, E, S, W) so every BFS path is deterministic.
+const NEIGHBOURS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+/**
+ * BFS shortest path over non-solid tiles from (sx, sy) to (tx, ty).
+ * Returns the tiles to walk through (excluding the start tile, including the
+ * target tile), [] when already on the target tile, or null when the target
+ * tile is solid or unreachable.
+ */
+export function findTilePath(map, sx, sy, tx, ty) {
+  if (sx === tx && sy === ty) return [];
+  if (isSolid(map, tx, ty)) return null;
+  const key = (x, y) => `${x},${y}`;
+  const prev = new Map([[key(sx, sy), null]]);
+  const queue = [[sx, sy]];
+  for (let head = 0; head < queue.length; head += 1) {
+    const [cx, cy] = queue[head];
+    for (const [dx, dy] of NEIGHBOURS) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      const k = key(nx, ny);
+      if (prev.has(k) || isSolid(map, nx, ny)) continue;
+      prev.set(k, [cx, cy]);
+      if (nx === tx && ny === ty) {
+        const path = [];
+        let cur = [nx, ny];
+        while (cur && !(cur[0] === sx && cur[1] === sy)) {
+          path.push(cur);
+          cur = prev.get(key(cur[0], cur[1]));
+        }
+        return path.reverse();
+      }
+      queue.push([nx, ny]);
+    }
+  }
+  return null;
+}
+
+/**
+ * Steer toward a pixel target by walking a BFS tile path (tile centres in
+ * order), so walls between the guard and the target can never wedge it.
+ * The path is recomputed whenever the state or target tile changes. Returns
+ * true once the exact target point is reached; a target with no tile path
+ * counts as reached so the caller's state machine keeps progressing.
+ */
+function moveAlongPath(guard, map, tx, ty, speedPerTick) {
+  const targetTileX = Math.floor(tx / TILE);
+  const targetTileY = Math.floor(ty / TILE);
+  const pathKey = `${guard.state}:${targetTileX},${targetTileY}`;
+  if (guard.pathKey !== pathKey) {
+    const path = findTilePath(
+      map,
+      Math.floor(guard.x / TILE), Math.floor(guard.y / TILE),
+      targetTileX, targetTileY,
+    );
+    if (path === null) return true;
+    guard.path = path;
+    guard.pathKey = pathKey;
+  }
+  if (guard.path.length > 0) {
+    const [px, py] = guard.path[0];
+    if (!moveToward(guard, map, px * TILE + TILE / 2, py * TILE + TILE / 2, speedPerTick)) {
+      return false;
+    }
+    guard.path.shift();
+    if (guard.path.length > 0) return false;
+  }
+  return moveToward(guard, map, tx, ty, speedPerTick);
 }
 
 /**
@@ -115,7 +189,7 @@ export function updateGuard(guard, map, player, seesPlayer) {
       guard.lookTimer -= 1;
       guard.angle = guard.baseAngle + Math.sin(guard.lookTimer / 18) * 1.1;
       if (guard.lookTimer === 0) guard.state = ST_RETURN;
-    } else if (moveToward(guard, map, guard.targetX, guard.targetY, GUARD.investigateSpeed * dt)) {
+    } else if (moveAlongPath(guard, map, guard.targetX, guard.targetY, GUARD.investigateSpeed * dt)) {
       guard.lookTimer = GUARD.lookTicks;
       guard.baseAngle = guard.angle;
     }
@@ -139,9 +213,11 @@ export function updateGuard(guard, map, player, seesPlayer) {
       if (d < bestDist) { bestDist = d; best = i; }
     });
     const [wx, wy] = guard.waypoints[best];
-    if (moveToward(guard, map, wx * TILE + TILE / 2, wy * TILE + TILE / 2, GUARD.returnSpeed * dt)) {
+    if (moveAlongPath(guard, map, wx * TILE + TILE / 2, wy * TILE + TILE / 2, GUARD.returnSpeed * dt)) {
       guard.wpIndex = (best + 1) % guard.waypoints.length;
       guard.state = ST_PATROL;
+      guard.path = [];
+      guard.pathKey = '';
     }
   }
 }

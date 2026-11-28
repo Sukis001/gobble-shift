@@ -33,8 +33,8 @@ export const LEVELS = [
       '##############################',
     ],
     guards: [
-      { waypoints: [[6, 10], [23, 10], [23, 12], [6, 12]], butcher: false },
-      { waypoints: [[24, 3], [24, 7], [15, 7]], butcher: false },
+      { waypoints: [[6, 10], [25, 10], [25, 12], [6, 12]], butcher: false },
+      { waypoints: [[24, 3], [24, 5], [22, 5], [22, 7], [15, 7], [14, 7], [14, 4], [24, 4]], butcher: false },
     ],
   },
   {
@@ -64,9 +64,9 @@ export const LEVELS = [
       '##############################',
     ],
     guards: [
-      { waypoints: [[4, 12], [12, 12], [12, 16], [4, 16]], butcher: false },
-      { waypoints: [[20, 5], [27, 5], [27, 10], [20, 10]], butcher: false },
-      { waypoints: [[16, 17], [26, 17], [26, 13]], butcher: false },
+      { waypoints: [[4, 14], [7, 14], [7, 12], [12, 12], [12, 16], [7, 16], [7, 14]], butcher: false },
+      { waypoints: [[20, 10], [22, 10], [22, 6], [27, 6], [27, 10]], butcher: false },
+      { waypoints: [[16, 17], [26, 17], [26, 14], [18, 14], [18, 17]], butcher: false },
     ],
   },
   {
@@ -97,8 +97,8 @@ export const LEVELS = [
     ],
     guards: [
       { waypoints: [[7, 5], [20, 5], [20, 8], [7, 8]], butcher: false },
-      { waypoints: [[12, 13], [24, 13], [24, 17], [12, 17]], butcher: false },
-      { waypoints: [[24, 2], [24, 9], [14, 9]], butcher: true },
+      { waypoints: [[12, 13], [20, 13], [20, 17], [12, 17]], butcher: false },
+      { waypoints: [[24, 2], [22, 2], [22, 10], [14, 10], [14, 5], [24, 5]], butcher: true },
     ],
   },
 ];
